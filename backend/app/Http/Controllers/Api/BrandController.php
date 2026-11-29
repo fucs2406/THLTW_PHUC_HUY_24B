@@ -1,0 +1,51 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Http\Resources\BrandResource;
+use App\Models\Brand;
+use Illuminate\Http\Request;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+
+class BrandController extends Controller
+{
+    // GET /api/brands (Lấy danh sách có phân trang)
+    public function index(Request $request): AnonymousResourceCollection
+    {
+        $limit = $request->integer('limit', $request->integer('per_page', 10));
+
+        $query = Brand::active();
+
+        if ($search = $request->input('search')) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        $brands = $query->withCount('products')
+            ->orderBy('id', 'asc')
+            ->paginate($limit);
+
+        return BrandResource::collection($brands);
+    }
+
+    // GET /api/brands/{id} (Lấy 1 theo ID)
+    public function show(string $id): BrandResource
+    {
+        $brand = Brand::active()
+            ->withCount('products')
+            ->findOrFail($id);
+
+        return new BrandResource($brand);
+    }
+
+    // GET /api/brands/slug/{slug} hoặc /api/brands/{slug} (Lấy 1 theo Slug)
+    public function showBySlug(string $slug): BrandResource
+    {
+        $brand = Brand::active()
+            ->withCount('products')
+            ->where('slug', $slug)
+            ->firstOrFail();
+
+        return new BrandResource($brand);
+    }
+}

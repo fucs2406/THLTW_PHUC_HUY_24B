@@ -2,16 +2,18 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
-
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-
+#[Fillable(['parent_id', 'name', 'slug', 'description', 'image', 'sort_order', 'status'])]
 class Category extends Model
 {
-        // Ép kiểu dữ liệu khi đọc từ CSDL
+    protected $table = 'categories';
+
+    // Ép kiểu dữ liệu khi đọc từ CSDL
     protected function casts(): array
     {
         return [
@@ -33,10 +35,15 @@ class Category extends Model
         return $this->hasMany(Category::class, 'parent_id');
     }
 
+    // Quan hệ: một danh mục có nhiều sản phẩm
+    public function products(): HasMany
+    {
+        return $this->hasMany(Product::class, 'category_id');
+    }
+
     // Scope: Category::active() -> lọc status = 1
     public function scopeActive(Builder $query): void
     {
         $query->where('status', 1);
     }
-
 }
