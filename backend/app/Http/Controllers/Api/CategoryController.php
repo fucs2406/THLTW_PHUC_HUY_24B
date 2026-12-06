@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\CategoryRequest;
 use App\Http\Resources\CategoryResource;
 use App\Models\Category;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -45,6 +47,27 @@ class CategoryController extends Controller
             ->with(['children' => fn ($q) => $q->active()])
             ->where('slug', $slug)
             ->firstOrFail();
+
+        return new CategoryResource($category);
+    }
+
+    // POST /api/categories (Thêm mới danh mục)
+    public function store(CategoryRequest $request): JsonResponse
+    {
+        $category = Category::create($request->validated())->refresh();
+        $category->load('children');
+
+        return (new CategoryResource($category))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    // PUT/PATCH /api/categories/{id} (Cập nhật danh mục)
+    public function update(CategoryRequest $request, string $id): CategoryResource
+    {
+        $category = Category::findOrFail($id);
+        $category->update($request->validated());
+        $category->refresh()->load(['children' => fn ($q) => $q->active()]);
 
         return new CategoryResource($category);
     }

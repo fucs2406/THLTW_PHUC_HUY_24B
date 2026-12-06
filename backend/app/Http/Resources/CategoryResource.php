@@ -14,6 +14,8 @@ class CategoryResource extends JsonResource
             'name'        => $this->name,
             'slug'        => $this->slug,
             'parent_id'   => $this->parent_id,
+            'sort_order'  => $this->sort_order,
+            'is_featured' => $this->is_featured,
             'status'      => $this->status,
             'image'       => $this->image,
             'description' => $this->description,

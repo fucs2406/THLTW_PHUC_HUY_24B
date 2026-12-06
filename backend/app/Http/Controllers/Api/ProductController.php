@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\ProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -53,5 +55,25 @@ class ProductController extends Controller
             ->firstOrFail();
 
         return new ProductResource($product);
+    }
+
+    // POST /api/products (Thêm mới sản phẩm)
+    public function store(ProductRequest $request): JsonResponse
+    {
+        $product = Product::create($request->validated())->refresh();
+        $product->load(['category', 'brand']);
+
+        return (new ProductResource($product))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    // PUT/PATCH /api/products/{id} (Cập nhật sản phẩm)
+    public function update(ProductRequest $request, string $id): ProductResource
+    {
+        $product = Product::findOrFail($id);
+        $product->update($request->validated());
+
+        return new ProductResource($product->refresh()->load(['category', 'brand']));
     }
 }
