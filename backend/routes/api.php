@@ -18,6 +18,7 @@ Route::prefix('categories')->group(function () {
     Route::get('/{id}', [CategoryController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
     Route::get('/{slug}', [CategoryController::class, 'showBySlug']);
 });
 
@@ -29,6 +30,7 @@ Route::prefix('brands')->group(function () {
     Route::get('/{id}', [BrandController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [BrandController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [BrandController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [BrandController::class, 'destroy'])->whereNumber('id');
     Route::get('/{slug}', [BrandController::class, 'showBySlug']);
 });
 
@@ -40,5 +42,6 @@ Route::prefix('products')->group(function () {
     Route::get('/{id}', [ProductController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [ProductController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [ProductController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [ProductController::class, 'destroy'])->whereNumber('id');
     Route::get('/{slug}', [ProductController::class, 'showBySlug']);
 });

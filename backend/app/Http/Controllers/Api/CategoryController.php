@@ -71,4 +71,28 @@ class CategoryController extends Controller
 
         return new CategoryResource($category);
     }
+
+    // DELETE /api/categories/{id} (Xóa danh mục)
+    public function destroy(string $id): JsonResponse
+    {
+        $category = Category::findOrFail($id);
+
+        if ($category->children()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa danh mục này vì vẫn còn danh mục con.'
+            ], 422);
+        }
+
+        if ($category->products()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa danh mục này vì vẫn còn sản phẩm.'
+            ], 422);
+        }
+
+        $category->delete();
+
+        return response()->json([
+            'message' => 'Xóa danh mục thành công.'
+        ], 200);
+    }
 }
