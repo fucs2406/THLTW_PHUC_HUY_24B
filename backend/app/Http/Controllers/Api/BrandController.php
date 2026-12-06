@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\BrandRequest;
 use App\Http\Resources\BrandResource;
 use App\Models\Brand;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
@@ -47,5 +49,24 @@ class BrandController extends Controller
             ->firstOrFail();
 
         return new BrandResource($brand);
+    }
+
+    // POST /api/brands (Thêm mới thương hiệu)
+    public function store(BrandRequest $request): JsonResponse
+    {
+        $brand = Brand::create($request->validated())->refresh();
+
+        return (new BrandResource($brand))
+            ->response()
+            ->setStatusCode(201);
+    }
+
+    // PUT/PATCH /api/brands/{id} (Cập nhật thương hiệu)
+    public function update(BrandRequest $request, string $id): BrandResource
+    {
+        $brand = Brand::findOrFail($id);
+        $brand->update($request->validated());
+
+        return new BrandResource($brand->refresh()->loadCount('products'));
     }
 }

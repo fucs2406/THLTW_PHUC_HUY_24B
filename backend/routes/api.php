@@ -10,26 +10,35 @@ Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
 
-// 1. Categories API (Mục 3.7 & Mục 6.3 Bài 1 & BTVN)
+// 1. Categories API
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
+    Route::post('/', [CategoryController::class, 'store']);
     Route::get('/slug/{slug}', [CategoryController::class, 'showBySlug']);
     Route::get('/{id}', [CategoryController::class, 'show'])->whereNumber('id');
-    Route::get('/{slug}', [CategoryController::class, 'showBySlug']); // Bài 1 mục 6.3
+    Route::put('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
+    Route::patch('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
+    Route::get('/{slug}', [CategoryController::class, 'showBySlug']);
 });
 
-// 2. Brands API (Mục 6.3 Bài 2 & BTVN)
+// 2. Brands API
 Route::prefix('brands')->group(function () {
     Route::get('/', [BrandController::class, 'index']);
+    Route::post('/', [BrandController::class, 'store']);
     Route::get('/slug/{slug}', [BrandController::class, 'showBySlug']);
     Route::get('/{id}', [BrandController::class, 'show'])->whereNumber('id');
+    Route::put('/{id}', [BrandController::class, 'update'])->whereNumber('id');
+    Route::patch('/{id}', [BrandController::class, 'update'])->whereNumber('id');
     Route::get('/{slug}', [BrandController::class, 'showBySlug']);
 });
 
-// 3. Products API (Mục 6.3 Bài 3 & BTVN)
+// 3. Products API
 Route::prefix('products')->group(function () {
     Route::get('/', [ProductController::class, 'index']);
+    Route::post('/', [ProductController::class, 'store']);
     Route::get('/slug/{slug}', [ProductController::class, 'showBySlug']);
     Route::get('/{id}', [ProductController::class, 'show'])->whereNumber('id');
+    Route::put('/{id}', [ProductController::class, 'update'])->whereNumber('id');
+    Route::patch('/{id}', [ProductController::class, 'update'])->whereNumber('id');
     Route::get('/{slug}', [ProductController::class, 'showBySlug']);
 });
