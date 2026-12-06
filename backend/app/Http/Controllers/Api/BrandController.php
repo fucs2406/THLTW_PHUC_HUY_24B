@@ -69,4 +69,22 @@ class BrandController extends Controller
 
         return new BrandResource($brand->refresh()->loadCount('products'));
     }
+
+    // DELETE /api/brands/{id} (Xóa thương hiệu)
+    public function destroy(string $id): JsonResponse
+    {
+        $brand = Brand::findOrFail($id);
+
+        if ($brand->products()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa thương hiệu này vì vẫn còn sản phẩm.'
+            ], 422);
+        }
+
+        $brand->delete();
+
+        return response()->json([
+            'message' => 'Xóa thương hiệu thành công.'
+        ], 200);
+    }
 }

@@ -76,4 +76,15 @@ class ProductController extends Controller
 
         return new ProductResource($product->refresh()->load(['category', 'brand']));
     }
+
+    // DELETE /api/products/{id} (Xóa sản phẩm)
+    public function destroy(string $id): JsonResponse
+    {
+        $product = Product::findOrFail($id);
+        $product->delete();
+
+        return response()->json([
+            'message' => 'Xóa sản phẩm thành công.'
+        ], 200);
+    }
 }
