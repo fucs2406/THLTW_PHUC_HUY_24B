@@ -119,4 +119,15 @@ class ProductController extends Controller
             'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
         ], 200);
     }
+
+    // DELETE /api/products/{id}/force (Xóa vĩnh viễn sản phẩm)
+    public function forceDelete(string $id): JsonResponse
+    {
+        $product = Product::withTrashed()->findOrFail($id);
+        $product->forceDelete();
+
+        return response()->json([
+            'message' => 'Xóa vĩnh viễn sản phẩm thành công.',
+        ], 200);
+    }
 }
