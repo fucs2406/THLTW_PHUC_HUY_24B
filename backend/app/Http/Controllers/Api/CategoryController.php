@@ -122,4 +122,28 @@ class CategoryController extends Controller
             'data'    => new CategoryResource($category->refresh()->load(['children' => fn ($q) => $q->active()])),
         ], 200);
     }
+
+    // DELETE /api/categories/{id}/force (Xóa vĩnh viễn danh mục)
+    public function forceDelete(string $id): JsonResponse
+    {
+        $category = Category::withTrashed()->findOrFail($id);
+
+        if ($category->children()->withTrashed()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa vĩnh viễn danh mục này vì vẫn còn danh mục con.'
+            ], 422);
+        }
+
+        if ($category->products()->withTrashed()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa vĩnh viễn danh mục này vì vẫn còn sản phẩm.'
+            ], 422);
+        }
+
+        $category->forceDelete();
+
+        return response()->json([
+            'message' => 'Xóa vĩnh viễn danh mục thành công.',
+        ], 200);
+    }
 }

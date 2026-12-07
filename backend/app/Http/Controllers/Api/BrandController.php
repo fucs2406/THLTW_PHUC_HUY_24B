@@ -116,4 +116,22 @@ class BrandController extends Controller
             'data'    => new BrandResource($brand->refresh()->loadCount('products')),
         ], 200);
     }
+
+    // DELETE /api/brands/{id}/force (Xóa vĩnh viễn thương hiệu)
+    public function forceDelete(string $id): JsonResponse
+    {
+        $brand = Brand::withTrashed()->findOrFail($id);
+
+        if ($brand->products()->withTrashed()->exists()) {
+            return response()->json([
+                'message' => 'Không thể xóa vĩnh viễn thương hiệu này vì vẫn còn sản phẩm.'
+            ], 422);
+        }
+
+        $brand->forceDelete();
+
+        return response()->json([
+            'message' => 'Xóa vĩnh viễn thương hiệu thành công.',
+        ], 200);
+    }
 }
