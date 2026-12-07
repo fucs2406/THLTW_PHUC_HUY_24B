@@ -22,6 +22,7 @@ class CategoryResource extends JsonResource
             // chỉ xuất hiện khi controller đã with('children')
             'children'    => CategoryResource::collection(
                               $this->whenLoaded('children')),
+            'deleted_at'  => $this->whenNotNull($this->deleted_at?->toISOString()),
         ];
     }
 }

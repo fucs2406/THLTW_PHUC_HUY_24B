@@ -29,6 +29,7 @@ class ProductResource extends JsonResource
             'brand'       => new BrandResource($this->whenLoaded('brand')),
             'created_at'  => $this->created_at?->toISOString(),
             'updated_at'  => $this->updated_at?->toISOString(),
+            'deleted_at'  => $this->whenNotNull($this->deleted_at?->toISOString()),
         ];
     }
 }

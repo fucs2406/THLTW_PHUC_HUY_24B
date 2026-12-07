@@ -70,7 +70,7 @@ class BrandController extends Controller
         return new BrandResource($brand->refresh()->loadCount('products'));
     }
 
-    // DELETE /api/brands/{id} (Xóa thương hiệu)
+    // DELETE /api/brands/{id} (Xóa mềm thương hiệu - chuyển vào thùng rác)
     public function destroy(string $id): JsonResponse
     {
         $brand = Brand::findOrFail($id);
@@ -84,7 +84,36 @@ class BrandController extends Controller
         $brand->delete();
 
         return response()->json([
-            'message' => 'Xóa thương hiệu thành công.'
+            'message' => 'Xóa mềm thương hiệu thành công.',
+            'data'    => new BrandResource($brand->refresh()),
+        ], 200);
+    }
+
+    // GET /api/brands/trash (Lấy danh sách thương hiệu trong thùng rác)
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $limit = $request->integer('limit', $request->integer('per_page', 10));
+
+        $query = Brand::onlyTrashed()
+            ->withCount('products')
+            ->latest('deleted_at');
+
+        if ($search = $request->input('search')) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        return BrandResource::collection($query->paginate($limit));
+    }
+
+    // POST|PATCH /api/brands/{id}/restore (Khôi phục thương hiệu từ thùng rác)
+    public function restore(string $id): JsonResponse
+    {
+        $brand = Brand::onlyTrashed()->findOrFail($id);
+        $brand->restore();
+
+        return response()->json([
+            'message' => 'Khôi phục thương hiệu thành công.',
+            'data'    => new BrandResource($brand->refresh()->loadCount('products')),
         ], 200);
     }
 }

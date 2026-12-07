@@ -14,11 +14,13 @@ Route::get('/user', function (Request $request) {
 Route::prefix('categories')->group(function () {
     Route::get('/', [CategoryController::class, 'index']);
     Route::post('/', [CategoryController::class, 'store']);
+    Route::get('/trash', [CategoryController::class, 'trash']);
     Route::get('/slug/{slug}', [CategoryController::class, 'showBySlug']);
     Route::get('/{id}', [CategoryController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
     Route::delete('/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
+    Route::match(['post', 'patch'], '/{id}/restore', [CategoryController::class, 'restore'])->whereNumber('id');
     Route::get('/{slug}', [CategoryController::class, 'showBySlug']);
 });
 
@@ -26,11 +28,13 @@ Route::prefix('categories')->group(function () {
 Route::prefix('brands')->group(function () {
     Route::get('/', [BrandController::class, 'index']);
     Route::post('/', [BrandController::class, 'store']);
+    Route::get('/trash', [BrandController::class, 'trash']);
     Route::get('/slug/{slug}', [BrandController::class, 'showBySlug']);
     Route::get('/{id}', [BrandController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [BrandController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [BrandController::class, 'update'])->whereNumber('id');
     Route::delete('/{id}', [BrandController::class, 'destroy'])->whereNumber('id');
+    Route::match(['post', 'patch'], '/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id');
     Route::get('/{slug}', [BrandController::class, 'showBySlug']);
 });
 
@@ -38,10 +42,12 @@ Route::prefix('brands')->group(function () {
 Route::prefix('products')->group(function () {
     Route::get('/', [ProductController::class, 'index']);
     Route::post('/', [ProductController::class, 'store']);
+    Route::get('/trash', [ProductController::class, 'trash']);
     Route::get('/slug/{slug}', [ProductController::class, 'showBySlug']);
     Route::get('/{id}', [ProductController::class, 'show'])->whereNumber('id');
     Route::put('/{id}', [ProductController::class, 'update'])->whereNumber('id');
     Route::patch('/{id}', [ProductController::class, 'update'])->whereNumber('id');
     Route::delete('/{id}', [ProductController::class, 'destroy'])->whereNumber('id');
+    Route::match(['post', 'patch'], '/{id}/restore', [ProductController::class, 'restore'])->whereNumber('id');
     Route::get('/{slug}', [ProductController::class, 'showBySlug']);
 });
