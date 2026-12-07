@@ -72,7 +72,7 @@ class CategoryController extends Controller
         return new CategoryResource($category);
     }
 
-    // DELETE /api/categories/{id} (Xóa danh mục)
+    // DELETE /api/categories/{id} (Xóa mềm danh mục - chuyển vào thùng rác)
     public function destroy(string $id): JsonResponse
     {
         $category = Category::findOrFail($id);
@@ -92,7 +92,34 @@ class CategoryController extends Controller
         $category->delete();
 
         return response()->json([
-            'message' => 'Xóa danh mục thành công.'
+            'message' => 'Xóa mềm danh mục thành công.',
+            'data'    => new CategoryResource($category->refresh()),
+        ], 200);
+    }
+
+    // GET /api/categories/trash (Lấy danh sách danh mục trong thùng rác)
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $limit = $request->integer('limit', $request->integer('per_page', 10));
+
+        $query = Category::onlyTrashed()->latest('deleted_at');
+
+        if ($search = $request->input('search')) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        return CategoryResource::collection($query->paginate($limit));
+    }
+
+    // POST|PATCH /api/categories/{id}/restore (Khôi phục danh mục từ thùng rác)
+    public function restore(string $id): JsonResponse
+    {
+        $category = Category::onlyTrashed()->findOrFail($id);
+        $category->restore();
+
+        return response()->json([
+            'message' => 'Khôi phục danh mục thành công.',
+            'data'    => new CategoryResource($category->refresh()->load(['children' => fn ($q) => $q->active()])),
         ], 200);
     }
 }

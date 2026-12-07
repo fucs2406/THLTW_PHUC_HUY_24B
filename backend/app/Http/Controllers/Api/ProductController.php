@@ -77,14 +77,46 @@ class ProductController extends Controller
         return new ProductResource($product->refresh()->load(['category', 'brand']));
     }
 
-    // DELETE /api/products/{id} (Xóa sản phẩm)
+    // DELETE /api/products/{id} (Xóa mềm sản phẩm - chuyển vào thùng rác)
     public function destroy(string $id): JsonResponse
     {
         $product = Product::findOrFail($id);
         $product->delete();
 
         return response()->json([
-            'message' => 'Xóa sản phẩm thành công.'
+            'message' => 'Xóa mềm sản phẩm thành công.',
+            'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
+        ], 200);
+    }
+
+    // GET /api/products/trash (Lấy danh sách sản phẩm trong thùng rác)
+    public function trash(Request $request): AnonymousResourceCollection
+    {
+        $limit = $request->integer('limit', $request->integer('per_page', 12));
+
+        $query = Product::onlyTrashed()
+            ->with([
+                'category' => fn ($q) => $q->withTrashed(),
+                'brand'    => fn ($q) => $q->withTrashed(),
+            ])
+            ->latest('deleted_at');
+
+        if ($search = $request->input('search')) {
+            $query->where('name', 'like', "%{$search}%");
+        }
+
+        return ProductResource::collection($query->paginate($limit));
+    }
+
+    // POST|PATCH /api/products/{id}/restore (Khôi phục sản phẩm từ thùng rác)
+    public function restore(string $id): JsonResponse
+    {
+        $product = Product::onlyTrashed()->findOrFail($id);
+        $product->restore();
+
+        return response()->json([
+            'message' => 'Khôi phục sản phẩm thành công.',
+            'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
         ], 200);
     }
 }
