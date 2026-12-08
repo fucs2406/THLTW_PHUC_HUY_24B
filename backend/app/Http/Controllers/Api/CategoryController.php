@@ -98,6 +98,8 @@ class CategoryController extends Controller
     }
 
     // GET /api/categories/trash (Lấy danh sách danh mục trong thùng rác)
+    //  $request để đọc query paramtrả về 
+    //Đọc số dòng/trang theo 
     public function trash(Request $request): AnonymousResourceCollection
     {
         $limit = $request->integer('limit', $request->integer('per_page', 10));
@@ -115,7 +117,7 @@ class CategoryController extends Controller
     public function restore(string $id): JsonResponse
     {
         $category = Category::onlyTrashed()->findOrFail($id);
-        $category->restore();
+        $category->restore(); //deleted_at = NULL
 
         return response()->json([
             'message' => 'Khôi phục danh mục thành công.',
