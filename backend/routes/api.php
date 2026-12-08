@@ -1,14 +1,37 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BrandController;
+use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\ProductController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Api\CategoryController;
-use App\Http\Controllers\Api\BrandController;
-use App\Http\Controllers\Api\ProductController;
 
 Route::get('/user', function (Request $request) {
     return $request->user();
 })->middleware('auth:sanctum');
+
+// 0. Auth API (Đăng ký, Đăng nhập, Tài khoản)
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
+Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/password', [AuthController::class, 'changePassword']);
+});
+
+// Admin Auth API
+Route::prefix('admin')->name('admin.')->group(function () {
+    Route::post('/login', [AuthController::class, 'adminLogin']);
+
+    Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
+        Route::post('/logout', [AuthController::class, 'logout']);
+        Route::get('/me', [AuthController::class, 'me']);
+        Route::put('/password', [AuthController::class, 'changePassword']);
+        Route::post('/register', [AuthController::class, 'registerAdmin']);
+    });
+});
 
 // 1. Categories API
 Route::prefix('categories')->group(function () {
