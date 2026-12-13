@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\ChangePasswordRequest;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Resources\UserResource;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
@@ -38,10 +39,26 @@ class AuthController extends Controller
         return $this->authenticate($request, 'admin');
     }
 
-    // GET /api/me | GET /api/admin/me (Thông tin tài khoản đang đăng nhập)
+    // GET /api/me | GET /api/profile | GET /api/admin/me | GET /api/admin/profile (Thông tin tài khoản đang đăng nhập)
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user());
+    }
+
+    // PUT|PATCH /api/profile | PUT|PATCH /api/admin/profile (Cập nhật thông tin tài khoản)
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        if ($data !== []) {
+            $user->update($data);
+        }
+
+        return response()->json([
+            'message' => 'Cập nhật thông tin cá nhân thành công.',
+            'user'    => new UserResource($user->refresh()),
+        ], 200);
     }
 
     // POST /api/logout | POST /api/admin/logout (Thu hồi token hiện tại)
