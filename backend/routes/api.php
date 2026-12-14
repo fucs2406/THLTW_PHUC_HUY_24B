@@ -40,47 +40,32 @@ Route::prefix('admin')->name('admin.')->group(function () {
     });
 });
 
-// 1. Categories API
-Route::prefix('categories')->group(function () {
-    Route::get('/', [CategoryController::class, 'index']);
-    Route::post('/', [CategoryController::class, 'store']);
-    Route::get('/trash', [CategoryController::class, 'trash']);
-    Route::get('/slug/{slug}', [CategoryController::class, 'showBySlug']);
-    Route::get('/{id}', [CategoryController::class, 'show'])->whereNumber('id');
-    Route::put('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
-    Route::patch('/{id}', [CategoryController::class, 'update'])->whereNumber('id');
-    Route::delete('/{id}', [CategoryController::class, 'destroy'])->whereNumber('id');
-    Route::match(['post', 'patch'], '/{id}/restore', [CategoryController::class, 'restore'])->whereNumber('id');
-    Route::delete('/{id}/force', [CategoryController::class, 'forceDelete'])->whereNumber('id');
-    Route::get('/{slug}', [CategoryController::class, 'showBySlug']);
-});
+// 1-3. Categories, Brands, Products API
+$catalogResources = [
+    'categories' => CategoryController::class,
+    'brands'     => BrandController::class,
+    'products'   => ProductController::class,
+];
 
-// 2. Brands API
-Route::prefix('brands')->group(function () {
-    Route::get('/', [BrandController::class, 'index']);
-    Route::post('/', [BrandController::class, 'store']);
-    Route::get('/trash', [BrandController::class, 'trash']);
-    Route::get('/slug/{slug}', [BrandController::class, 'showBySlug']);
-    Route::get('/{id}', [BrandController::class, 'show'])->whereNumber('id');
-    Route::put('/{id}', [BrandController::class, 'update'])->whereNumber('id');
-    Route::patch('/{id}', [BrandController::class, 'update'])->whereNumber('id');
-    Route::delete('/{id}', [BrandController::class, 'destroy'])->whereNumber('id');
-    Route::match(['post', 'patch'], '/{id}/restore', [BrandController::class, 'restore'])->whereNumber('id');
-    Route::delete('/{id}/force', [BrandController::class, 'forceDelete'])->whereNumber('id');
-    Route::get('/{slug}', [BrandController::class, 'showBySlug']);
-});
+foreach ($catalogResources as $prefix => $controller) {
+    Route::prefix($prefix)->group(function () use ($controller) {
+        // Công khai: xem danh sách & chi tiết
+        Route::get('/', [$controller, 'index']);
+        Route::get('/slug/{slug}', [$controller, 'showBySlug']);
+        Route::get('/{id}', [$controller, 'show'])->whereNumber('id');
 
-// 3. Products API
-Route::prefix('products')->group(function () {
-    Route::get('/', [ProductController::class, 'index']);
-    Route::post('/', [ProductController::class, 'store']);
-    Route::get('/trash', [ProductController::class, 'trash']);
-    Route::get('/slug/{slug}', [ProductController::class, 'showBySlug']);
-    Route::get('/{id}', [ProductController::class, 'show'])->whereNumber('id');
-    Route::put('/{id}', [ProductController::class, 'update'])->whereNumber('id');
-    Route::patch('/{id}', [ProductController::class, 'update'])->whereNumber('id');
-    Route::delete('/{id}', [ProductController::class, 'destroy'])->whereNumber('id');
-    Route::match(['post', 'patch'], '/{id}/restore', [ProductController::class, 'restore'])->whereNumber('id');
-    Route::delete('/{id}/force', [ProductController::class, 'forceDelete'])->whereNumber('id');
-    Route::get('/{slug}', [ProductController::class, 'showBySlug']);
-});
+        // Quản trị (bắt buộc token Admin): thêm, sửa, xóa mềm, thùng rác, khôi phục, xóa vĩnh viễn
+        Route::middleware(['auth:sanctum', 'role:admin'])->group(function () use ($controller) {
+            Route::post('/', [$controller, 'store']);
+            Route::get('/trash', [$controller, 'trash']);
+            Route::put('/{id}', [$controller, 'update'])->whereNumber('id');
+            Route::patch('/{id}', [$controller, 'update'])->whereNumber('id');
+            Route::delete('/{id}', [$controller, 'destroy'])->whereNumber('id');
+            Route::match(['post', 'patch'], '/{id}/restore', [$controller, 'restore'])->whereNumber('id');
+            Route::delete('/{id}/force', [$controller, 'forceDelete'])->whereNumber('id');
+        });
+
+        // Đặt cuối cùng để không trùng với /trash hoặc /slug/{slug}
+        Route::get('/{slug}', [$controller, 'showBySlug']);
+    });
+}
