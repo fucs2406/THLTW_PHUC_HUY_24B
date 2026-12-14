@@ -14,12 +14,14 @@ Route::get('/user', function (Request $request) {
 // 0. Auth API (Đăng ký, Đăng nhập, Tài khoản)
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/password/send-otp', [AuthController::class, 'sendPasswordOtp']);
+Route::post('/password/verify-otp', [AuthController::class, 'verifyPasswordOtp']);
+Route::match(['post', 'put'], '/password/reset-otp', [AuthController::class, 'resetPasswordWithOtp']);
 
 Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
     Route::get('/profile', [AuthController::class, 'me']);
-    Route::match(['put', 'patch'], '/profile', [AuthController::class, 'updateProfile']);
     Route::put('/password', [AuthController::class, 'changePassword']);
 });
 
@@ -31,7 +33,6 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::get('/me', [AuthController::class, 'me']);
         Route::get('/profile', [AuthController::class, 'me']);
-        Route::match(['put', 'patch'], '/profile', [AuthController::class, 'updateProfile']);
         Route::put('/password', [AuthController::class, 'changePassword']);
         Route::post('/register', [AuthController::class, 'registerAdmin']);
     });
