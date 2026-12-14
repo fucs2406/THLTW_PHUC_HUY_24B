@@ -8,6 +8,7 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegisterRequest;
 use App\Http\Requests\ResetPasswordWithOtpRequest;
 use App\Http\Requests\SendPasswordOtpRequest;
+use App\Http\Requests\UpdateProfileRequest;
 use App\Http\Requests\VerifyPasswordOtpRequest;
 use App\Http\Resources\UserResource;
 use App\Mail\PasswordOtpMail;
@@ -51,6 +52,22 @@ class AuthController extends Controller
     public function me(Request $request): UserResource
     {
         return new UserResource($request->user());
+    }
+
+    // PUT|PATCH /api/profile | PUT|PATCH /api/admin/profile (Cập nhật thông tin cá nhân)
+    public function updateProfile(UpdateProfileRequest $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $request->validated();
+
+        if ($data !== []) {
+            $user->update($data);
+        }
+
+        return response()->json([
+            'message' => 'Cập nhật thông tin cá nhân thành công.',
+            'user'    => new UserResource($user->refresh()),
+        ], 200);
     }
 
     // POST /api/logout | POST /api/admin/logout (Thu hồi token hiện tại)
