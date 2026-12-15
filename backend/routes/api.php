@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BrandController;
+use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
@@ -97,4 +98,15 @@ Route::prefix('orders')->middleware('auth:sanctum')->group(function () {
     Route::match(['put', 'patch'], '/{id}/status', [OrderController::class, 'updateStatus'])
         ->whereNumber('id')
         ->middleware('role:admin');
+});
+
+// 6. Cart API (Giỏ hàng - bắt buộc đăng nhập)
+Route::prefix('cart')->middleware('auth:sanctum')->group(function () {
+    Route::get('/', [CartController::class, 'index']);
+    Route::post('/', [CartController::class, 'store']);
+    Route::post('/items', [CartController::class, 'store']);
+    Route::put('/items/{itemId}', [CartController::class, 'update'])->whereNumber('itemId');
+    Route::patch('/items/{itemId}', [CartController::class, 'update'])->whereNumber('itemId');
+    Route::delete('/items/{itemId}', [CartController::class, 'destroy'])->whereNumber('itemId');
+    Route::delete('/', [CartController::class, 'clear']);
 });
