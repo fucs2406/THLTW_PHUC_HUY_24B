@@ -3,7 +3,9 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CategoryController;
+use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
@@ -69,3 +71,30 @@ foreach ($catalogResources as $prefix => $controller) {
         Route::get('/{slug}', [$controller, 'showBySlug']);
     });
 }
+
+// 4. Users CRUD API (Quản trị: bắt buộc token Admin)
+Route::prefix('users')->middleware(['auth:sanctum', 'role:admin'])->group(function () {
+    Route::get('/', [UserController::class, 'index']);
+    Route::post('/', [UserController::class, 'store']);
+    Route::get('/trash', [UserController::class, 'trash']);
+    Route::get('/{id}', [UserController::class, 'show'])->whereNumber('id');
+    Route::put('/{id}', [UserController::class, 'update'])->whereNumber('id');
+    Route::patch('/{id}', [UserController::class, 'update'])->whereNumber('id');
+    Route::delete('/{id}', [UserController::class, 'destroy'])->whereNumber('id');
+    Route::match(['post', 'patch'], '/{id}/restore', [UserController::class, 'restore'])->whereNumber('id');
+    Route::delete('/{id}/force', [UserController::class, 'forceDelete'])->whereNumber('id');
+});
+
+// 5. Orders API (Hóa đơn / Đơn hàng - bắt buộc đăng nhập)
+Route::prefix('orders')->middleware('auth:sanctum')->group(function () {
+    Route::get('/', [OrderController::class, 'index']);
+    Route::post('/', [OrderController::class, 'store']);
+    Route::get('/{id}', [OrderController::class, 'show'])->whereNumber('id');
+    Route::get('/{id}/details', [OrderController::class, 'show'])->whereNumber('id');
+    Route::get('/{id}/items', [OrderController::class, 'items'])->whereNumber('id');
+    Route::match(['post', 'patch'], '/{id}/cancel', [OrderController::class, 'cancel'])->whereNumber('id');
+
+    Route::match(['put', 'patch'], '/{id}/status', [OrderController::class, 'updateStatus'])
+        ->whereNumber('id')
+        ->middleware('role:admin');
+});
