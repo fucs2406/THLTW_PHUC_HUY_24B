@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BrandController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\UserController;
 use Illuminate\Http\Request;
@@ -109,4 +110,21 @@ Route::prefix('cart')->middleware('auth:sanctum')->group(function () {
     Route::patch('/items/{itemId}', [CartController::class, 'update'])->whereNumber('itemId');
     Route::delete('/items/{itemId}', [CartController::class, 'destroy'])->whereNumber('itemId');
     Route::delete('/', [CartController::class, 'clear']);
+});
+
+// 7. Payments API (Chỉ hỗ trợ thanh toán MoMo)
+Route::prefix('payments')->group(function () {
+    // Công khai: phương thức & callback/webhook từ MoMo
+    Route::get('/methods', [PaymentController::class, 'methods']);
+    Route::post('/momo/ipn', [PaymentController::class, 'momoIpn']);
+    Route::get('/momo/return', [PaymentController::class, 'momoReturn']);
+
+    // Bắt buộc đăng nhập: khởi tạo, xem lịch sử & xác nhận sandbox MoMo
+    Route::middleware('auth:sanctum')->group(function () {
+        Route::get('/', [PaymentController::class, 'index']);
+        Route::get('/{id}', [PaymentController::class, 'show'])->whereNumber('id');
+        Route::post('/create', [PaymentController::class, 'create']);
+        Route::post('/momo/create', [PaymentController::class, 'createMoMo']);
+        Route::post('/momo/sandbox-confirm', [PaymentController::class, 'momoSandboxConfirm']);
+    });
 });
