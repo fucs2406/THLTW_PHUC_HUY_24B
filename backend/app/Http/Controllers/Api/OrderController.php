@@ -7,11 +7,14 @@ use App\Http\Requests\StoreOrderRequest;
 use App\Http\Requests\UpdateOrderStatusRequest;
 use App\Http\Resources\OrderItemResource;
 use App\Http\Resources\OrderResource;
+use App\Http\Resources\PaymentResource;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderStatusHistory;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\Promotion;
+use App\Services\Payments\PaymentService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -20,13 +23,17 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    public function __construct(
+        private readonly PaymentService $paymentService,
+    ) {}
+
     // GET /api/orders (Xem danh sách hóa đơn: Admin xem tất cả, Khách xem đơn của mình)
     public function index(Request $request): AnonymousResourceCollection
     {
         $user = $request->user();
         $limit = $request->integer('limit', $request->integer('per_page', 10));
 
-        $query = Order::with(['items', 'statusHistories'])
+        $query = Order::with(['items', 'statusHistories', 'latestPayment'])
             ->latest('id');
 
         if (! $user->isAdmin()) {
@@ -52,7 +59,7 @@ class OrderController extends Controller
     public function show(Request $request, string $id): OrderResource
     {
         $order = $this->findAccessibleOrder($request, $id);
-        $order->load(['items.product', 'statusHistories.changedBy']);
+        $order->load(['items.product', 'statusHistories.changedBy', 'latestPayment', 'payments']);
 
         return new OrderResource($order);
     }
@@ -113,6 +120,8 @@ class OrderController extends Controller
                 $subtotal
             );
 
+            $paymentMethod = $data['payment_method'] ?? Order::PAYMENT_METHOD_MOMO;
+
             $order = Order::create([
                 'order_code'       => 'MVB' . now()->format('YmdHis') . random_int(10, 99),
                 'user_id'          => $user->id,
@@ -121,7 +130,8 @@ class OrderController extends Controller
                 'customer_phone'   => $data['customer_phone'],
                 'customer_email'   => $data['customer_email'] ?? $user->email,
                 'shipping_address' => $data['shipping_address'],
-                'payment_method'   => $data['payment_method'] ?? 'cod',
+                'payment_method'   => $paymentMethod,
+                'payment_status'   => Order::PAYMENT_STATUS_PENDING,
                 'subtotal'         => $subtotal,
                 'discount_amount'  => $discountAmount,
                 'total_amount'     => max(0, $subtotal - $discountAmount),
@@ -144,11 +154,16 @@ class OrderController extends Controller
             return $order;
         });
 
-        $order->load(['items.product', 'statusHistories.changedBy']);
+        $payment = $this->paymentService->createForOrder($order, $order->payment_method, [
+            'return_url' => $data['return_url'] ?? null,
+        ]);
+
+        $order->load(['items.product', 'statusHistories.changedBy', 'latestPayment']);
 
         return response()->json([
             'message' => 'Đặt hàng thành công.',
             'data'    => new OrderResource($order),
+            'payment' => new PaymentResource($payment),
         ], 201);
     }
 
@@ -174,9 +189,22 @@ class OrderController extends Controller
         DB::transaction(function () use ($request, $order, $newStatus, $note): void {
             if ($newStatus === Order::STATUS_CANCELLED) {
                 $this->restoreOrderStock($order);
+                $order->payments()->where('status', Payment::STATUS_PENDING)->update(['status' => Payment::STATUS_CANCELLED]);
             }
 
-            $order->update(['status' => $newStatus]);
+            $orderUpdates = ['status' => $newStatus];
+            if ($newStatus === Order::STATUS_COMPLETED && $order->payment_status !== Order::PAYMENT_STATUS_PAID) {
+                $orderUpdates['payment_status'] = Order::PAYMENT_STATUS_PAID;
+                $orderUpdates['paid_at'] = $order->paid_at ?? now();
+                $order->payments()->where('status', Payment::STATUS_PENDING)->update([
+                    'status'  => Payment::STATUS_PAID,
+                    'paid_at' => now(),
+                ]);
+            } elseif ($newStatus === Order::STATUS_CANCELLED && $order->payment_status !== Order::PAYMENT_STATUS_PAID) {
+                $orderUpdates['payment_status'] = Order::PAYMENT_STATUS_CANCELLED;
+            }
+
+            $order->update($orderUpdates);
 
             OrderStatusHistory::create([
                 'order_id'   => $order->id,
@@ -189,7 +217,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Cập nhật trạng thái đơn hàng thành công.',
-            'data'    => new OrderResource($order->refresh()->load(['items.product', 'statusHistories.changedBy'])),
+            'data'    => new OrderResource($order->refresh()->load(['items.product', 'statusHistories.changedBy', 'latestPayment'])),
         ], 200);
     }
 
@@ -209,7 +237,14 @@ class OrderController extends Controller
         DB::transaction(function () use ($request, $order): void {
             $this->restoreOrderStock($order);
 
-            $order->update(['status' => Order::STATUS_CANCELLED]);
+            $order->payments()->where('status', Payment::STATUS_PENDING)->update(['status' => Payment::STATUS_CANCELLED]);
+
+            $order->update([
+                'status'         => Order::STATUS_CANCELLED,
+                'payment_status' => $order->payment_status === Order::PAYMENT_STATUS_PAID
+                    ? Order::PAYMENT_STATUS_PAID
+                    : Order::PAYMENT_STATUS_CANCELLED,
+            ]);
 
             OrderStatusHistory::create([
                 'order_id'   => $order->id,
@@ -222,7 +257,7 @@ class OrderController extends Controller
 
         return response()->json([
             'message' => 'Hủy đơn hàng thành công.',
-            'data'    => new OrderResource($order->refresh()->load(['items.product', 'statusHistories.changedBy'])),
+            'data'    => new OrderResource($order->refresh()->load(['items.product', 'statusHistories.changedBy', 'latestPayment'])),
         ], 200);
     }
 

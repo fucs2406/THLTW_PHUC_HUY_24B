@@ -35,4 +35,18 @@ return [
         ],
     ],
 
+    'momo' => [
+        'endpoint'         => env('MOMO_ENDPOINT', 'https://test-payment.momo.vn/v2/gateway/api/create'),
+        'partner_code'     => env('MOMO_PARTNER_CODE', 'MOMOBKUN20180529'),
+        'access_key'       => env('MOMO_ACCESS_KEY', 'klm05TvNBzhg7h7j'),
+        'secret_key'       => env('MOMO_SECRET_KEY', 'at67qH6mk8w5Y1nAyMoYKMWACiEi2bsa'),
+        'request_type'     => env('MOMO_REQUEST_TYPE', 'captureWallet'),
+        'bank_bin'         => env('MOMO_BANK_BIN', '971025'),
+        'account_number'   => env('MOMO_ACCOUNT_NUMBER', '0352599167'),
+        'account_name'     => env('MOMO_ACCOUNT_NAME', 'TRAN DUC HUY'),
+        'redirect_url'     => env('MOMO_REDIRECT_URL'),
+        'ipn_url'          => env('MOMO_IPN_URL'),
+        'sandbox_fallback' => env('MOMO_SANDBOX_FALLBACK', true),
+    ],
+
 ];
