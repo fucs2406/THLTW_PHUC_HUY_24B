@@ -1,26 +1,31 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: #2563eb;    /* màu chủ đạo: xanh dương */
+  --color-accent: #dc2626;   /* màu nhấn: giá khuyến mãi */
+  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* Tailwind 4 mặc định viền màu chữ (đen) -> đổi sang xám nhạt */
+@layer base {
+  *, ::before, ::after {
+    border-color: var(--color-gray-200);
+  }
+
+  body {
+    @apply bg-gray-50 text-gray-800 antialiased;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Lớp dùng chung cho ô nhập liệu và nút */
+@layer components {
+  .input {
+    @apply w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center rounded-md bg-brand px-4 py-2 text-sm font-medium text-white hover:opacity-90;
+  }
+  .btn-outline {
+    @apply inline-flex items-center justify-center rounded-md border border-gray-300 bg-white px-4 py-2 text-sm hover:bg-gray-100;
+  }
 }
