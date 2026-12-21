@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Menu quản trị (chỉ giữ Tổng quan và Sản phẩm)
+// Menu quản trị
 const groups = [
   { title: "", items: [{ href: "/admin", label: "Tổng quan" }] },
   {
     title: "Quản lý",
     items: [
       { href: "/admin/products", label: "Sản phẩm" },
+      { href: "/admin/categories", label: "Danh mục" },
+      { href: "/admin/brands", label: "Thương hiệu" },
     ],
   },
 ];
