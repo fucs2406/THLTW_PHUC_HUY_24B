@@ -7,6 +7,7 @@ use App\Http\Requests\AddToCartRequest;
 use App\Http\Requests\UpdateCartItemRequest;
 use App\Http\Resources\CartResource;
 use App\Models\Cart;
+use App\Models\CartItem;
 use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -29,6 +30,7 @@ class CartController extends Controller
         $quantityToAdd = (int) ($data['quantity'] ?? 1);
 
         $cart = $this->getOrCreateCart($request);
+        /** @var CartItem|null $existingItem */
         $existingItem = $cart->items()->where('product_id', $productId)->first();
         $newQuantity = ($existingItem?->quantity ?? 0) + $quantityToAdd;
 
