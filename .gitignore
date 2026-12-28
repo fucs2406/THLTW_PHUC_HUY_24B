@@ -1,0 +1,11 @@
+# File/thư mục sinh nhầm ở thư mục gốc
+/.next/
+/node_modules/
+/package-lock.json
+
+# Hệ điều hành & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
