@@ -3,15 +3,41 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// Menu quản trị
+// Menu quản trị chia nhóm
 const groups = [
   { title: "", items: [{ href: "/admin", label: "Tổng quan" }] },
   {
-    title: "Quản lý",
+    title: "Bán hàng",
+    items: [
+      { href: "/admin/orders", label: "Đơn hàng" },
+      { href: "/admin/promotions", label: "Khuyến mãi" },
+      { href: "/admin/users", label: "Thành viên" },
+    ],
+  },
+  {
+    title: "Sản phẩm",
     items: [
       { href: "/admin/products", label: "Sản phẩm" },
       { href: "/admin/categories", label: "Danh mục" },
       { href: "/admin/brands", label: "Thương hiệu" },
+      { href: "/admin/stock", label: "Kho hàng" },
+    ],
+  },
+  {
+    title: "Nội dung",
+    items: [
+      { href: "/admin/post-categories", label: "Chủ đề bài viết" },
+      { href: "/admin/posts", label: "Bài viết" },
+      { href: "/admin/pages", label: "Trang đơn" },
+      { href: "/admin/menus", label: "Menu" },
+      { href: "/admin/banners", label: "Banner" },
+    ],
+  },
+  {
+    title: "Hệ thống",
+    items: [
+      { href: "/admin/contacts", label: "Liên hệ" },
+      { href: "/admin/settings", label: "Cấu hình" },
     ],
   },
 ];

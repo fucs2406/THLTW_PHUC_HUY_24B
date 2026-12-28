@@ -9,39 +9,55 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProductController extends Controller
 {
-    // GET /api/products (Lấy danh sách sản phẩm có phân trang, mặc định 12 sp/trang)
+    // GET /api/products (Công khai: lấy danh sách sản phẩm đang hiển thị)
     public function index(Request $request): AnonymousResourceCollection
     {
         $limit = $request->integer('limit', $request->integer('per_page', 12));
 
         $query = Product::active()->with(['category', 'brand']);
 
-        if ($categoryId = $request->input('category_id')) {
-            $query->where('category_id', $categoryId);
-        }
+        $this->applyFilters($query, $request);
 
-        if ($brandId = $request->input('brand_id')) {
-            $query->where('brand_id', $brandId);
-        }
-
-        if ($search = $request->input('search')) {
-            $query->where('name', 'like', "%{$search}%");
-        }
-
-        $products = $query->orderBy('id', 'asc')->paginate($limit);
-
-        return ProductResource::collection($products);
+        return ProductResource::collection($query->orderBy('id', 'asc')->paginate($limit));
     }
 
-    // GET /api/products/{id} (Lấy 1 theo ID)
+    // GET /api/admin/products (Quản trị: tất cả sản phẩm kể cả đang ẩn, mới nhất lên đầu)
+    public function adminIndex(Request $request): AnonymousResourceCollection
+    {
+        $limit = $request->integer('per_page', $request->integer('limit', 5));
+
+        $query = Product::with([
+            'category' => fn ($q) => $q->withTrashed(),
+            'brand'    => fn ($q) => $q->withTrashed(),
+        ]);
+
+        $this->applyFilters($query, $request);
+
+        return ProductResource::collection($query->latest('id')->paginate($limit));
+    }
+
+    // GET /api/products/{id} (Công khai: lấy 1 theo ID đang hiển thị)
     public function show(string $id): ProductResource
     {
         $product = Product::active()
             ->with(['category', 'brand'])
             ->findOrFail($id);
+
+        return new ProductResource($product);
+    }
+
+    // GET /api/admin/products/{id} (Quản trị: lấy 1 theo ID kể cả đang ẩn)
+    public function adminShow(string $id): ProductResource
+    {
+        $product = Product::with([
+            'category' => fn ($q) => $q->withTrashed(),
+            'brand'    => fn ($q) => $q->withTrashed(),
+        ])->findOrFail($id);
 
         return new ProductResource($product);
     }
@@ -57,42 +73,50 @@ class ProductController extends Controller
         return new ProductResource($product);
     }
 
-    // POST /api/products (Thêm mới sản phẩm)
+    // POST /api/products | POST /api/admin/products (Thêm mới sản phẩm, có upload ảnh)
     public function store(ProductRequest $request): JsonResponse
     {
-        $product = Product::create($request->validated())->refresh();
+        $data = $this->extractProductData($request);
+
+        $product = Product::create($data)->refresh();
         $product->load(['category', 'brand']);
 
-        return (new ProductResource($product))
-            ->response()
-            ->setStatusCode(201);
+        return response()->json([
+            'message' => 'Thêm sản phẩm thành công.',
+            'data'    => new ProductResource($product),
+        ], 201);
     }
 
-    // PUT/PATCH /api/products/{id} (Cập nhật sản phẩm)
-    public function update(ProductRequest $request, string $id): ProductResource
+    // PUT/PATCH /api/products/{id} | POST (_method=PUT) /api/admin/products/{id} (Cập nhật sản phẩm)
+    public function update(ProductRequest $request, string $id): JsonResponse
     {
         $product = Product::findOrFail($id);
-        $product->update($request->validated());
+        $data = $this->extractProductData($request, $product);
 
-        return new ProductResource($product->refresh()->load(['category', 'brand']));
+        $product->update($data);
+
+        return response()->json([
+            'message' => 'Cập nhật sản phẩm thành công.',
+            'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
+        ], 200);
     }
 
-    // DELETE /api/products/{id} (Xóa mềm sản phẩm - chuyển vào thùng rác)
+    // DELETE /api/products/{id} | DELETE /api/admin/products/{id} (Xóa mềm - chuyển vào thùng rác)
     public function destroy(string $id): JsonResponse
     {
         $product = Product::findOrFail($id);
         $product->delete();
 
         return response()->json([
-            'message' => 'Xóa mềm sản phẩm thành công.',
+            'message' => "Đã chuyển sản phẩm \"{$product->name}\" vào thùng rác.",
             'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
         ], 200);
     }
 
-    // GET /api/products/trash (Lấy danh sách sản phẩm trong thùng rác)
+    // GET /api/products/trash | GET /api/admin/products/trashed (Danh sách sản phẩm trong thùng rác)
     public function trash(Request $request): AnonymousResourceCollection
     {
-        $limit = $request->integer('limit', $request->integer('per_page', 12));
+        $limit = $request->integer('per_page', $request->integer('limit', 5));
 
         $query = Product::onlyTrashed()
             ->with([
@@ -101,33 +125,90 @@ class ProductController extends Controller
             ])
             ->latest('deleted_at');
 
-        if ($search = $request->input('search')) {
-            $query->where('name', 'like', "%{$search}%");
-        }
+        $this->applyFilters($query, $request);
 
         return ProductResource::collection($query->paginate($limit));
     }
 
-    // POST|PATCH /api/products/{id}/restore (Khôi phục sản phẩm từ thùng rác)
+    // POST|PATCH /api/products/{id}/restore | PATCH /api/admin/products/{id}/restore (Phục hồi)
     public function restore(string $id): JsonResponse
     {
         $product = Product::onlyTrashed()->findOrFail($id);
         $product->restore();
 
         return response()->json([
-            'message' => 'Khôi phục sản phẩm thành công.',
+            'message' => "Đã phục hồi sản phẩm \"{$product->name}\".",
             'data'    => new ProductResource($product->refresh()->load(['category', 'brand'])),
         ], 200);
     }
 
-    // DELETE /api/products/{id}/force (Xóa vĩnh viễn sản phẩm)
+    // DELETE /api/products/{id}/force | DELETE /api/admin/products/{id}/force (Xóa vĩnh viễn)
     public function forceDelete(string $id): JsonResponse
     {
-        $product = Product::withTrashed()->findOrFail($id);
+        $product = Product::onlyTrashed()->findOrFail($id);
+
+        $hasOrders = DB::table('order_items')->where('product_id', $product->id)->exists();
+        $hasReceipts = DB::table('stock_receipt_items')->where('product_id', $product->id)->exists();
+
+        if ($hasOrders || $hasReceipts) {
+            return response()->json([
+                'message' => 'Không thể xóa vĩnh viễn sản phẩm đã phát sinh đơn hàng hoặc phiếu nhập/xuất kho.',
+            ], 409);
+        }
+
+        if ($product->image && Storage::disk('public')->exists($product->image)) {
+            Storage::disk('public')->delete($product->image);
+        }
+
+        $productName = $product->name;
         $product->forceDelete();
 
         return response()->json([
-            'message' => 'Xóa vĩnh viễn sản phẩm thành công.',
+            'message' => "Đã xóa vĩnh viễn sản phẩm \"{$productName}\".",
         ], 200);
+    }
+
+    private function applyFilters($query, Request $request): void
+    {
+        if ($categoryId = $request->input('category_id')) {
+            $query->where('category_id', $categoryId);
+        }
+
+        if ($brandId = $request->input('brand_id')) {
+            $query->where('brand_id', $brandId);
+        }
+
+        $keyword = trim((string) ($request->input('keyword') ?? $request->input('search') ?? ''));
+        if ($keyword !== '') {
+            $escaped = addcslashes($keyword, '%_\\');
+            $hasUnicode = preg_match('/[^\x00-\x7F]/', $keyword) === 1;
+
+            $query->where(function ($q) use ($escaped, $hasUnicode): void {
+                if ($hasUnicode) {
+                    // Phân biệt đúng dấu tiếng Việt khi từ khóa có dấu, vẫn không phân biệt hoa/thường
+                    $pattern = '%' . mb_strtolower($escaped, 'UTF-8') . '%';
+                    $q->whereRaw('LOWER(name) COLLATE utf8mb4_bin LIKE ?', [$pattern])
+                        ->orWhereRaw('LOWER(sku) COLLATE utf8mb4_bin LIKE ?', [$pattern]);
+                } else {
+                    $q->where('name', 'like', "%{$escaped}%")
+                        ->orWhere('sku', 'like', "%{$escaped}%");
+                }
+            });
+        }
+    }
+
+    private function extractProductData(ProductRequest $request, ?Product $existing = null): array
+    {
+        $data = $request->validated();
+        unset($data['thumbnail'], $data['quantity']);
+
+        if ($request->hasFile('thumbnail')) {
+            if ($existing?->image && Storage::disk('public')->exists($existing->image)) {
+                Storage::disk('public')->delete($existing->image);
+            }
+            $data['image'] = $request->file('thumbnail')->store('products', 'public');
+        }
+
+        return $data;
     }
 }

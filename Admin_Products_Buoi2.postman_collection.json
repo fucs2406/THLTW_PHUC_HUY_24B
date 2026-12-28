@@ -1,0 +1,273 @@
+{
+  "info": {
+    "_postman_id": "b2f418a0-6e2a-4c11-9d20-buoi20000001",
+    "name": "THLTW_PHUC_HUY_24B - Admin Products (Buổi 2)",
+    "description": "Bộ API test Buổi 2 (Quản lý sản phẩm Admin + Upload ảnh + Thùng rác). Chạy Laravel server trước: php artisan serve --port=8001",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "product_id",
+      "value": "14",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Dữ liệu ô chọn (Categories & Brands)",
+      "item": [
+        {
+          "name": "1.1 Lấy cây danh mục (Categories)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/categories?all=1",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "categories"],
+              "query": [{ "key": "all", "value": "1" }]
+            }
+          }
+        },
+        {
+          "name": "1.2 Lấy nhãn hàng đang hoạt động (Brands)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/brands?per_page=100",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "brands"],
+              "query": [{ "key": "per_page", "value": "100" }]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Quản lý Sản phẩm (/api/admin/products)",
+      "item": [
+        {
+          "name": "2.1 Danh sách sản phẩm (phân trang & tìm kiếm)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products?keyword=&page=1&per_page=5",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products"],
+              "query": [
+                { "key": "keyword", "value": "" },
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "2.2 Chi tiết 1 sản phẩm theo ID",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/{{product_id}}",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "{{product_id}}"]
+            }
+          }
+        },
+        {
+          "name": "2.3 Test lỗi 422 (Giá KM >= Giá bán)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": 1,\n  \"brand_id\": 1,\n  \"name\": \"Món test lỗi 422\",\n  \"sku\": \"TEST-422-ERR\",\n  \"price\": 50000,\n  \"sale_price\": 80000,\n  \"quantity\": 10,\n  \"is_featured\": 0,\n  \"status\": 1\n}"
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products"]
+            }
+          }
+        },
+        {
+          "name": "2.4 Thêm sản phẩm mới (form-data + ảnh)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (pm.response.code === 201 && json.data && json.data.id) {",
+                  "    pm.collectionVariables.set('product_id', json.data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "category_id", "value": "1", "type": "text" },
+                { "key": "brand_id", "value": "1", "type": "text" },
+                { "key": "name", "value": "Trà Sữa Ô Long Nướng Postman", "type": "text" },
+                { "key": "slug", "value": "", "type": "text" },
+                { "key": "sku", "value": "PM-TEST-001", "type": "text" },
+                { "key": "price", "value": "55000", "type": "text" },
+                { "key": "sale_price", "value": "45000", "type": "text" },
+                { "key": "quantity", "value": "20", "type": "text" },
+                { "key": "short_description", "value": "Test thêm sản phẩm từ Postman", "type": "text" },
+                { "key": "description", "value": "Mô tả chi tiết sản phẩm test Postman", "type": "text" },
+                { "key": "is_featured", "value": "1", "type": "text" },
+                { "key": "status", "value": "1", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": [] }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products"]
+            }
+          }
+        },
+        {
+          "name": "2.5 Sửa sản phẩm (POST + _method=PUT + ảnh)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "_method", "value": "PUT", "type": "text" },
+                { "key": "category_id", "value": "1", "type": "text" },
+                { "key": "brand_id", "value": "1", "type": "text" },
+                { "key": "name", "value": "Trà Sữa Ô Long (Đã sửa)", "type": "text" },
+                { "key": "sku", "value": "PM-TEST-001", "type": "text" },
+                { "key": "price", "value": "60000", "type": "text" },
+                { "key": "sale_price", "value": "", "type": "text" },
+                { "key": "quantity", "value": "35", "type": "text" },
+                { "key": "is_featured", "value": "0", "type": "text" },
+                { "key": "status", "value": "1", "type": "text" },
+                { "key": "thumbnail", "type": "file", "src": [], "disabled": true }
+              ]
+            },
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/{{product_id}}",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "{{product_id}}"]
+            }
+          }
+        },
+        {
+          "name": "2.6 Xóa mềm (đưa vào Thùng rác)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/{{product_id}}",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "{{product_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Thùng rác Sản phẩm (Trash)",
+      "item": [
+        {
+          "name": "3.1 Danh sách trong Thùng rác",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/trashed?keyword=&page=1&per_page=5",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "trashed"],
+              "query": [
+                { "key": "keyword", "value": "" },
+                { "key": "page", "value": "1" },
+                { "key": "per_page", "value": "5" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "3.2 Phục hồi sản phẩm từ Thùng rác",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/{{product_id}}/restore",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "{{product_id}}", "restore"]
+            }
+          }
+        },
+        {
+          "name": "3.3 Xóa vĩnh viễn (Force Delete)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" }
+            ],
+            "url": {
+              "raw": "http://127.0.0.1:8001/api/admin/products/{{product_id}}/force",
+              "protocol": "http",
+              "host": ["127", "0", "0", "1"],
+              "port": "8001",
+              "path": ["api", "admin", "products", "{{product_id}}", "force"]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
