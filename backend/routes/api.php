@@ -30,9 +30,22 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::put('/password', [AuthController::class, 'changePassword']);
 });
 
-// Admin Auth API
+// Admin Auth API + Admin Products API (Buổi 2 Next.js)
 Route::prefix('admin')->name('admin.')->group(function () {
     Route::post('/login', [AuthController::class, 'adminLogin']);
+
+    // API quản lý sản phẩm cho Buổi 2 (mở tạm không cần đăng nhập theo tài liệu hướng dẫn)
+    Route::prefix('products')->group(function () {
+        Route::get('/', [ProductController::class, 'adminIndex']);
+        Route::get('/trashed', [ProductController::class, 'trash']);
+        Route::get('/{id}', [ProductController::class, 'adminShow'])->whereNumber('id');
+        Route::post('/', [ProductController::class, 'store']);
+        Route::put('/{id}', [ProductController::class, 'update'])->whereNumber('id');
+        Route::patch('/{id}', [ProductController::class, 'update'])->whereNumber('id');
+        Route::delete('/{id}', [ProductController::class, 'destroy'])->whereNumber('id');
+        Route::match(['post', 'patch'], '/{id}/restore', [ProductController::class, 'restore'])->whereNumber('id');
+        Route::delete('/{id}/force', [ProductController::class, 'forceDelete'])->whereNumber('id');
+    });
 
     Route::middleware(['auth:sanctum', 'role:admin'])->group(function () {
         Route::post('/logout', [AuthController::class, 'logout']);
